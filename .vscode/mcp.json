@@ -1,0 +1,33 @@
+{
+  "inputs": [
+    {
+      "type": "promptString",
+      "id": "firecrawl-api-key",
+      "description": "Firecrawl API Key",
+      "password": true
+    },
+    {
+      "type": "promptString",
+      "id": "context7-api-key",
+      "description": "Context7 API Key (optional but recommended)",
+      "password": true
+    }
+  ],
+  "servers": {
+    "firecrawl": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "firecrawl-mcp"],
+      "env": {
+        "FIRECRAWL_API_KEY": "${input:firecrawl-api-key}"
+      }
+    },
+    "context7": {
+      "type": "http",
+      "url": "https://mcp.context7.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${input:context7-api-key}"
+      }
+    }
+  }
+}
