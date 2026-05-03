@@ -15,6 +15,19 @@ def test_router_flags_ambiguous_short_message_for_clarification() -> None:
     assert decision.clarifying_question is not None
 
 
+def test_router_flags_ambiguous_follow_up_for_clarification() -> None:
+    service = RouterService()
+
+    decision = service.decide_route(
+        message="How does that work?",
+        history=[("user", "Tell me about PDA bump derivation.")],
+    )
+
+    assert decision.route == "clarify_user"
+    assert decision.needs_clarification is True
+    assert decision.clarifying_question is not None
+
+
 def test_router_flags_doc_question_for_retrieval() -> None:
     service = RouterService()
 
@@ -89,6 +102,28 @@ def test_router_flags_current_tps_query_for_tool_reserved() -> None:
 
     decision = service.decide_route(
         message="What is the current TPS on Solana?",
+        history=[],
+    )
+
+    assert decision.route == "tool_reserved"
+
+
+def test_router_flags_latest_epoch_shorthand_for_tool_reserved() -> None:
+    service = RouterService()
+
+    decision = service.decide_route(
+        message="latest epoch?",
+        history=[],
+    )
+
+    assert decision.route == "tool_reserved"
+
+
+def test_router_flags_current_tps_shorthand_for_tool_reserved() -> None:
+    service = RouterService()
+
+    decision = service.decide_route(
+        message="current TPS?",
         history=[],
     )
 

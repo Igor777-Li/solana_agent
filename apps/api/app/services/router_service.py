@@ -29,6 +29,10 @@ class RouterService:
         history: list[tuple[str, str]],
     ) -> RouteDecision:
         normalized = message.strip().lower()
+        has_ambiguous_follow_up = normalized in {
+            "how does that work?",
+            "how does this work?",
+        }
         has_live_intent = any(
             token in normalized
             for token in (
@@ -54,6 +58,10 @@ class RouterService:
                 "rpc",
             )
         )
+        has_shorthand_dynamic_query = normalized in {
+            "latest epoch?",
+            "current tps?",
+        }
         has_runtime_subject = any(
             token in normalized
             for token in ("solana", "devnet", "mainnet", "testnet", "validator", "rpc")
@@ -88,10 +96,27 @@ class RouterService:
                 ),
             )
 
+        if has_ambiguous_follow_up:
+            return RouteDecision(
+                route="clarify_user",
+                reason="message is under-specified for a safe follow-up answer",
+                confidence=0.95,
+                needs_clarification=True,
+                clarifying_question=(
+                    "Can you point to the exact concept, code snippet, or behavior "
+                    "you want me to explain?"
+                ),
+            )
+
         if (
-            has_live_intent
-            and has_dynamic_entity
-            and has_runtime_subject
+            (
+                has_shorthand_dynamic_query
+                or (
+                    has_live_intent
+                    and has_dynamic_entity
+                    and has_runtime_subject
+                )
+            )
             and not looks_like_doc_field_question
             and not looks_like_conceptual_question
         ):
