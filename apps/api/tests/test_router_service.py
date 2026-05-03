@@ -45,7 +45,10 @@ def test_router_flags_follow_up_for_direct_answer() -> None:
 
     decision = service.decide_route(
         message="Show the Anchor version.",
-        history=[("user", "Write a web3.js PDA example."), ("assistant", "Sure.")],
+        history=[
+            ("user", "Tell me about Anchor version compatibility."),
+            ("assistant", "Sure."),
+        ],
     )
 
     assert decision.route == "direct_answer"
@@ -58,6 +61,21 @@ def test_router_does_not_direct_answer_anchor_version_with_irrelevant_history() 
     decision = service.decide_route(
         message="Show the Anchor version.",
         history=[("user", "Explain Solana rent."), ("assistant", "Sure.")],
+    )
+
+    assert decision.route == "retrieve_answer"
+    assert decision.needs_retrieval is True
+
+
+def test_router_does_not_direct_answer_anchor_version_after_rent_example() -> None:
+    service = RouterService()
+
+    decision = service.decide_route(
+        message="Show the Anchor version.",
+        history=[
+            ("user", "Can you give another example of rent?"),
+            ("assistant", "Sure."),
+        ],
     )
 
     assert decision.route == "retrieve_answer"
@@ -120,11 +138,35 @@ def test_router_flags_current_tps_query_for_tool_reserved() -> None:
     assert decision.route == "tool_reserved"
 
 
+def test_router_flags_current_tps_query_without_runtime_subject_for_tool_reserved(
+) -> None:
+    service = RouterService()
+
+    decision = service.decide_route(
+        message="What is the current TPS?",
+        history=[],
+    )
+
+    assert decision.route == "tool_reserved"
+
+
 def test_router_flags_latest_epoch_shorthand_for_tool_reserved() -> None:
     service = RouterService()
 
     decision = service.decide_route(
         message="latest epoch?",
+        history=[],
+    )
+
+    assert decision.route == "tool_reserved"
+
+
+def test_router_flags_latest_epoch_query_without_runtime_subject_for_tool_reserved(
+) -> None:
+    service = RouterService()
+
+    decision = service.decide_route(
+        message="What is the latest epoch?",
         history=[],
     )
 
@@ -171,6 +213,30 @@ def test_router_routes_rpc_commitment_status_question_to_retrieval() -> None:
 
     decision = service.decide_route(
         message="What is the current commitment status in RPC responses?",
+        history=[],
+    )
+
+    assert decision.route == "retrieve_answer"
+    assert decision.needs_retrieval is True
+
+
+def test_router_routes_imperative_rpc_docs_request_to_retrieval() -> None:
+    service = RouterService()
+
+    decision = service.decide_route(
+        message="Read the Solana RPC docs for commitment status.",
+        history=[],
+    )
+
+    assert decision.route == "retrieve_answer"
+    assert decision.needs_retrieval is True
+
+
+def test_router_routes_imperative_validator_docs_request_to_retrieval() -> None:
+    service = RouterService()
+
+    decision = service.decide_route(
+        message="Fetch docs for validator accounts.",
         history=[],
     )
 

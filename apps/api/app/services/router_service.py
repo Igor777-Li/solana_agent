@@ -63,9 +63,23 @@ class RouterService:
             "latest epoch?",
             "current tps?",
         }
+        has_full_sentence_dynamic_metric_query = normalized in {
+            "what is the latest epoch?",
+            "what is the current tps?",
+        }
         has_runtime_subject = any(
             token in normalized
             for token in ("solana", "devnet", "mainnet", "testnet", "validator", "rpc")
+        )
+        looks_like_doc_request = any(
+            phrase in normalized
+            for phrase in (
+                "docs",
+                "documentation",
+                "read the",
+                "fetch docs",
+                "rpc responses",
+            )
         )
         looks_like_doc_field_question = normalized.startswith(
             ("what is ", "what does ")
@@ -117,9 +131,18 @@ class RouterService:
                 ),
             )
 
+        if looks_like_doc_request:
+            return RouteDecision(
+                route="retrieve_answer",
+                reason="request explicitly asks for documentation grounding",
+                confidence=0.95,
+                needs_retrieval=True,
+            )
+
         if (
             (
                 has_shorthand_dynamic_query
+                or has_full_sentence_dynamic_metric_query
                 or (
                     has_live_intent
                     and has_dynamic_entity
@@ -140,7 +163,7 @@ class RouterService:
                 normalized.startswith("show the anchor version")
                 and any(
                     token in recent_history
-                    for token in ("anchor", "version", "web3.js", "pda", "example")
+                    for token in ("anchor", "version", "compatibility", "anchor.toml")
                 )
             )
             or "another example" in normalized
