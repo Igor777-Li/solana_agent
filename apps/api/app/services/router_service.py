@@ -29,6 +29,7 @@ class RouterService:
         history: list[tuple[str, str]],
     ) -> RouteDecision:
         normalized = message.strip().lower()
+        recent_history = " ".join(content.lower() for _, content in history[-4:])
         has_ambiguous_follow_up = normalized in {
             "how does that work?",
             "how does this work?",
@@ -70,7 +71,15 @@ class RouterService:
             ("what is ", "what does ")
         ) and any(
             token in normalized
-            for token in (" field ", " mean ", " means ", "account ", "spl token")
+            for token in (
+                " field ",
+                " mean ",
+                " means ",
+                "account ",
+                "spl token",
+                "rpc responses",
+                "commitment status",
+            )
         )
         looks_like_conceptual_question = any(
             phrase in normalized
@@ -127,7 +136,13 @@ class RouterService:
             )
 
         if history and (
-            normalized.startswith("show the anchor version")
+            (
+                normalized.startswith("show the anchor version")
+                and any(
+                    token in recent_history
+                    for token in ("anchor", "version", "web3.js", "pda", "example")
+                )
+            )
             or "another example" in normalized
             or "rewrite that" in normalized
         ):

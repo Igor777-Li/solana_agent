@@ -52,6 +52,18 @@ def test_router_flags_follow_up_for_direct_answer() -> None:
     assert decision.needs_retrieval is False
 
 
+def test_router_does_not_direct_answer_anchor_version_with_irrelevant_history() -> None:
+    service = RouterService()
+
+    decision = service.decide_route(
+        message="Show the Anchor version.",
+        history=[("user", "Explain Solana rent."), ("assistant", "Sure.")],
+    )
+
+    assert decision.route == "retrieve_answer"
+    assert decision.needs_retrieval is True
+
+
 def test_router_routes_anchor_version_doc_question_to_retrieval() -> None:
     service = RouterService()
 
@@ -147,6 +159,18 @@ def test_router_does_not_treat_current_status_field_question_as_tool_request() -
 
     decision = service.decide_route(
         message="What is the current status field in SPL Token?",
+        history=[],
+    )
+
+    assert decision.route == "retrieve_answer"
+    assert decision.needs_retrieval is True
+
+
+def test_router_routes_rpc_commitment_status_question_to_retrieval() -> None:
+    service = RouterService()
+
+    decision = service.decide_route(
+        message="What is the current commitment status in RPC responses?",
         history=[],
     )
 
