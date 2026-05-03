@@ -29,6 +29,14 @@ class RouterService:
         history: list[tuple[str, str]],
     ) -> RouteDecision:
         normalized = message.strip().lower()
+        normalized_tokens = (
+            normalized.replace("?", " ")
+            .replace(".", " ")
+            .replace("!", " ")
+            .replace(",", " ")
+            .replace("'", "")
+        )
+        normalized_compact = " ".join(normalized_tokens.split())
         recent_history = " ".join(content.lower() for _, content in history[-4:])
         has_ambiguous_follow_up = normalized in {
             "how does that work?",
@@ -63,9 +71,12 @@ class RouterService:
             "latest epoch?",
             "current tps?",
         }
-        has_full_sentence_dynamic_metric_query = normalized in {
-            "what is the latest epoch?",
-            "what is the current tps?",
+        has_natural_dynamic_metric_query = normalized_compact in {
+            "latest epoch",
+            "current tps",
+            "what is the latest epoch",
+            "what is the current tps",
+            "what is solana tps right now",
         }
         has_runtime_subject = any(
             token in normalized
@@ -142,7 +153,7 @@ class RouterService:
         if (
             (
                 has_shorthand_dynamic_query
-                or has_full_sentence_dynamic_metric_query
+                or has_natural_dynamic_metric_query
                 or (
                     has_live_intent
                     and has_dynamic_entity

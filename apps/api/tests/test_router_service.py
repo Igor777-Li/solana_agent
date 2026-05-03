@@ -150,11 +150,36 @@ def test_router_flags_current_tps_query_without_runtime_subject_for_tool_reserve
     assert decision.route == "tool_reserved"
 
 
+def test_router_flags_current_tps_query_without_question_mark_for_tool_reserved() -> (
+    None
+):
+    service = RouterService()
+
+    decision = service.decide_route(
+        message="What is the current TPS",
+        history=[],
+    )
+
+    assert decision.route == "tool_reserved"
+
+
 def test_router_flags_latest_epoch_shorthand_for_tool_reserved() -> None:
     service = RouterService()
 
     decision = service.decide_route(
         message="latest epoch?",
+        history=[],
+    )
+
+    assert decision.route == "tool_reserved"
+
+
+def test_router_flags_latest_epoch_shorthand_without_question_mark_for_tool_reserved(
+) -> None:
+    service = RouterService()
+
+    decision = service.decide_route(
+        message="latest epoch",
         history=[],
     )
 
@@ -173,11 +198,34 @@ def test_router_flags_latest_epoch_query_without_runtime_subject_for_tool_reserv
     assert decision.route == "tool_reserved"
 
 
+def test_router_flags_latest_epoch_query_without_question_mark_for_tool_reserved(
+) -> None:
+    service = RouterService()
+
+    decision = service.decide_route(
+        message="What is the latest epoch",
+        history=[],
+    )
+
+    assert decision.route == "tool_reserved"
+
+
 def test_router_flags_current_tps_shorthand_for_tool_reserved() -> None:
     service = RouterService()
 
     decision = service.decide_route(
         message="current TPS?",
+        history=[],
+    )
+
+    assert decision.route == "tool_reserved"
+
+
+def test_router_flags_solana_tps_right_now_query_for_tool_reserved() -> None:
+    service = RouterService()
+
+    decision = service.decide_route(
+        message="What is Solana TPS right now?",
         history=[],
     )
 
