@@ -36,6 +36,9 @@ class RouterService:
             token in normalized
             for token in ("devnet", "mainnet", "testnet", "cluster", "network")
         )
+        has_live_state_entity = any(
+            token in normalized for token in ("solana", "validator", "rpc")
+        )
         has_status_subject = "status" in normalized
         looks_like_doc_field_question = normalized.startswith(
             ("what is ", "what does ")
@@ -58,7 +61,8 @@ class RouterService:
 
         if (has_dynamic_modifier and has_network_subject) or (
             has_status_subject
-            and any(token in normalized for token in ("latest", "live"))
+            and has_dynamic_modifier
+            and (has_network_subject or has_live_state_entity)
             and not looks_like_doc_field_question
         ):
             return RouteDecision(

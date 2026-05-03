@@ -50,6 +50,17 @@ def test_router_flags_live_state_requests_for_tool_reserved() -> None:
     assert decision.route == "tool_reserved"
 
 
+def test_router_flags_current_status_query_for_tool_reserved() -> None:
+    service = RouterService()
+
+    decision = service.decide_route(
+        message="What is Solana's current status?",
+        history=[],
+    )
+
+    assert decision.route == "tool_reserved"
+
+
 def test_router_does_not_treat_static_status_doc_question_as_tool_request() -> None:
     service = RouterService()
 
