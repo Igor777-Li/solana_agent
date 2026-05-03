@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-from app.providers.router_model import RouterClassifier
+from app.providers.router_model import ClassifierRouteDecision, RouterClassifier
 
 RouteName = Literal[
     "direct_answer",
@@ -59,7 +59,7 @@ class RouterService:
                 needs_retrieval=True,
             )
 
-        return classifier_decision
+        return self._normalize_classifier_decision(classifier_decision)
 
     def _decide_by_rule(
         self,
@@ -241,4 +241,21 @@ class RouterService:
             reason="default safe fallback prefers retrieval",
             confidence=0.5,
             needs_retrieval=True,
+        )
+
+    def _normalize_classifier_decision(
+        self,
+        decision: ClassifierRouteDecision,
+    ) -> RouteDecision:
+        return RouteDecision(
+            route=decision.route,
+            reason=decision.reason,
+            confidence=decision.confidence,
+            needs_retrieval=decision.route == "retrieve_answer",
+            needs_clarification=decision.route == "clarify_user",
+            clarifying_question=(
+                "Can you clarify what you want me to help with?"
+                if decision.route == "clarify_user"
+                else None
+            ),
         )

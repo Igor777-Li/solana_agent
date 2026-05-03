@@ -1,9 +1,21 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Protocol
+from dataclasses import dataclass
+from typing import Literal, Protocol
 
-if TYPE_CHECKING:
-    from app.services.router_service import RouteDecision
+ProviderRouteName = Literal[
+    "direct_answer",
+    "retrieve_answer",
+    "clarify_user",
+    "tool_reserved",
+]
+
+
+@dataclass(slots=True)
+class ClassifierRouteDecision:
+    route: ProviderRouteName
+    reason: str
+    confidence: float
 
 
 class RouterClassifier(Protocol):
@@ -12,4 +24,4 @@ class RouterClassifier(Protocol):
         *,
         message: str,
         history: list[tuple[str, str]],
-    ) -> RouteDecision: ...
+    ) -> ClassifierRouteDecision: ...

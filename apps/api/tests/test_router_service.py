@@ -1,8 +1,9 @@
+from app.providers.router_model import ClassifierRouteDecision
 from app.services.router_service import RouteDecision, RouterService
 
 
 class StubRouterModel:
-    def __init__(self, decision: RouteDecision) -> None:
+    def __init__(self, decision: ClassifierRouteDecision) -> None:
         self._decision = decision
 
     def classify_route(
@@ -10,7 +11,22 @@ class StubRouterModel:
         *,
         message: str,
         history: list[tuple[str, str]],
-    ) -> RouteDecision:
+    ) -> ClassifierRouteDecision:
+        return self._decision
+
+
+class RecordingStubRouterModel:
+    def __init__(self, decision: ClassifierRouteDecision) -> None:
+        self._decision = decision
+        self.calls = 0
+
+    def classify_route(
+        self,
+        *,
+        message: str,
+        history: list[tuple[str, str]],
+    ) -> ClassifierRouteDecision:
+        self.calls += 1
         return self._decision
 
 
@@ -344,7 +360,7 @@ def test_router_does_not_treat_doc_follow_up_as_direct_answer() -> None:
 def test_router_uses_classifier_for_gray_area_messages() -> None:
     service = RouterService(
         classifier=StubRouterModel(
-            RouteDecision(
+            ClassifierRouteDecision(
                 route="direct_answer",
                 reason="classifier selected direct route",
                 confidence=0.82,
@@ -367,7 +383,7 @@ def test_router_uses_classifier_for_gray_area_messages() -> None:
 def test_router_degrades_low_confidence_classifier_results_to_retrieval() -> None:
     service = RouterService(
         classifier=StubRouterModel(
-            RouteDecision(
+            ClassifierRouteDecision(
                 route="direct_answer",
                 reason="classifier is unsure",
                 confidence=0.41,
@@ -383,3 +399,88 @@ def test_router_degrades_low_confidence_classifier_results_to_retrieval() -> Non
     assert decision.route == "retrieve_answer"
     assert decision.needs_retrieval is True
     assert "low-confidence" in decision.reason
+
+
+def test_high_confidence_rule_result_does_not_call_classifier() -> None:
+    classifier = RecordingStubRouterModel(
+        ClassifierRouteDecision(
+            route="direct_answer",
+            reason="classifier should not run",
+            confidence=0.99,
+        )
+    )
+    service = RouterService(classifier=classifier)
+
+    decision = service.decide_route(
+        message="What account constraints does Anchor support?",
+        history=[],
+    )
+
+    assert decision.route == "retrieve_answer"
+    assert classifier.calls == 0
+
+
+def test_low_confidence_rule_result_calls_classifier_when_available() -> None:
+    classifier = RecordingStubRouterModel(
+        ClassifierRouteDecision(
+            route="direct_answer",
+            reason="classifier selected direct route",
+            confidence=0.82,
+        )
+    )
+    service = RouterService(classifier=classifier)
+
+    decision = service.decide_route(
+        message="Can you make it shorter?",
+        history=[
+            ("user", "Explain rent exemption on Solana."),
+            ("assistant", "Answer."),
+        ],
+    )
+
+    assert decision.route == "direct_answer"
+    assert classifier.calls == 1
+
+
+def test_rule_threshold_boundary_at_point_eight_skips_classifier() -> None:
+    classifier = RecordingStubRouterModel(
+        ClassifierRouteDecision(
+            route="direct_answer",
+            reason="classifier should not run",
+            confidence=0.95,
+        )
+    )
+    service = RouterService(classifier=classifier)
+
+    decision = service.decide_route(
+        message="another example",
+        history=[("user", "Explain Solana rent."), ("assistant", "Sure.")],
+    )
+
+    assert decision.route == "direct_answer"
+    assert decision.confidence == 0.85
+    assert classifier.calls == 0
+
+
+def test_classifier_threshold_boundary_at_point_seven_keeps_classifier_route() -> None:
+    service = RouterService(
+        classifier=StubRouterModel(
+            ClassifierRouteDecision(
+                route="direct_answer",
+                reason="classifier met threshold",
+                confidence=0.7,
+            )
+        )
+    )
+
+    decision = service.decide_route(
+        message="Can you make it shorter?",
+        history=[
+            ("user", "Explain rent exemption on Solana."),
+            ("assistant", "Answer."),
+        ],
+    )
+
+    assert decision.route == "direct_answer"
+    assert decision.reason == "classifier met threshold"
+    assert decision.needs_retrieval is False

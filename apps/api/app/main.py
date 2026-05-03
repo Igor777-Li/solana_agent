@@ -13,7 +13,6 @@ from app.routes.chat import router as chat_router
 from app.routes.debug import router as debug_router
 from app.services.chat_service import ChatService
 from app.services.retrieval_service import RetrievalService
-from app.services.router_service import RouterService
 from app.settings import Settings
 
 app = FastAPI(title="Solana Agent API")
@@ -35,7 +34,6 @@ checkpointer = SqliteSaver(
 )
 checkpointer.setup()
 retrieval_service = RetrievalService(conn=retrieval_conn)
-router_service = RouterService()
 provider = OllamaChatProvider(config=settings.ollama_config())
 summarization_model = build_summarization_model(settings)
 chat_service = ChatService(
