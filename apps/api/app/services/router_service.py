@@ -3,7 +3,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-
 RouteName = Literal[
     "direct_answer",
     "retrieve_answer",
@@ -33,9 +32,16 @@ class RouterService:
         has_dynamic_modifier = any(
             token in normalized for token in ("latest", "live", "current")
         )
-        has_dynamic_subject = any(
+        has_network_subject = any(
             token in normalized
-            for token in ("devnet", "mainnet", "testnet", "cluster", "network", "status")
+            for token in ("devnet", "mainnet", "testnet", "cluster", "network")
+        )
+        has_status_subject = "status" in normalized
+        looks_like_doc_field_question = normalized.startswith(
+            ("what is ", "what does ")
+        ) and any(
+            token in normalized
+            for token in (" field ", " mean ", " means ", "account ", "spl token")
         )
 
         if normalized in {"why?", "how?", "what?", "this?", "that?"}:
@@ -50,7 +56,11 @@ class RouterService:
                 ),
             )
 
-        if has_dynamic_modifier and has_dynamic_subject:
+        if (has_dynamic_modifier and has_network_subject) or (
+            has_status_subject
+            and any(token in normalized for token in ("latest", "live"))
+            and not looks_like_doc_field_question
+        ):
             return RouteDecision(
                 route="tool_reserved",
                 reason="request points to dynamic external state",

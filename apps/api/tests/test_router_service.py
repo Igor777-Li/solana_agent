@@ -62,6 +62,18 @@ def test_router_does_not_treat_static_status_doc_question_as_tool_request() -> N
     assert decision.needs_retrieval is True
 
 
+def test_router_does_not_treat_current_status_field_question_as_tool_request() -> None:
+    service = RouterService()
+
+    decision = service.decide_route(
+        message="What is the current status field in SPL Token?",
+        history=[],
+    )
+
+    assert decision.route == "retrieve_answer"
+    assert decision.needs_retrieval is True
+
+
 def test_router_does_not_treat_doc_follow_up_as_direct_answer() -> None:
     service = RouterService()
 
