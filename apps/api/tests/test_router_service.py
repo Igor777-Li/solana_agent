@@ -85,6 +85,18 @@ def test_router_does_not_treat_current_status_field_question_as_tool_request() -
     assert decision.needs_retrieval is True
 
 
+def test_router_routes_current_network_architecture_question_to_retrieval() -> None:
+    service = RouterService()
+
+    decision = service.decide_route(
+        message="What is the current network architecture of Solana?",
+        history=[],
+    )
+
+    assert decision.route == "retrieve_answer"
+    assert decision.needs_retrieval is True
+
+
 def test_router_does_not_treat_doc_follow_up_as_direct_answer() -> None:
     service = RouterService()
 

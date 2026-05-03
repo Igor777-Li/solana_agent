@@ -46,6 +46,16 @@ class RouterService:
             token in normalized
             for token in (" field ", " mean ", " means ", "account ", "spl token")
         )
+        looks_like_conceptual_question = any(
+            phrase in normalized
+            for phrase in (
+                "architecture",
+                "fee model",
+                "how does",
+                "explain",
+                "what is the current network architecture",
+            )
+        )
 
         if normalized in {"why?", "how?", "what?", "this?", "that?"}:
             return RouteDecision(
@@ -59,11 +69,12 @@ class RouterService:
                 ),
             )
 
-        if (has_dynamic_modifier and has_network_subject) or (
+        if (
             has_status_subject
             and has_dynamic_modifier
             and (has_network_subject or has_live_state_entity)
             and not looks_like_doc_field_question
+            and not looks_like_conceptual_question
         ):
             return RouteDecision(
                 route="tool_reserved",
