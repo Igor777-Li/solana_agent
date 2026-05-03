@@ -1,6 +1,19 @@
 from app.services.router_service import RouteDecision, RouterService
 
 
+class StubRouterModel:
+    def __init__(self, decision: RouteDecision) -> None:
+        self._decision = decision
+
+    def classify_route(
+        self,
+        *,
+        message: str,
+        history: list[tuple[str, str]],
+    ) -> RouteDecision:
+        return self._decision
+
+
 def test_router_flags_ambiguous_short_message_for_clarification() -> None:
     service = RouterService()
 
@@ -326,3 +339,47 @@ def test_router_does_not_treat_doc_follow_up_as_direct_answer() -> None:
 
     assert decision.route == "retrieve_answer"
     assert decision.needs_retrieval is True
+
+
+def test_router_uses_classifier_for_gray_area_messages() -> None:
+    service = RouterService(
+        classifier=StubRouterModel(
+            RouteDecision(
+                route="direct_answer",
+                reason="classifier selected direct route",
+                confidence=0.82,
+            )
+        )
+    )
+
+    decision = service.decide_route(
+        message="Can you make it shorter?",
+        history=[
+            ("user", "Explain rent exemption on Solana."),
+            ("assistant", "Answer."),
+        ],
+    )
+
+    assert decision.route == "direct_answer"
+    assert decision.reason == "classifier selected direct route"
+
+
+def test_router_degrades_low_confidence_classifier_results_to_retrieval() -> None:
+    service = RouterService(
+        classifier=StubRouterModel(
+            RouteDecision(
+                route="direct_answer",
+                reason="classifier is unsure",
+                confidence=0.41,
+            )
+        )
+    )
+
+    decision = service.decide_route(
+        message="Compare these two approaches.",
+        history=[("user", "I asked about PDA seeds."), ("assistant", "Answer.")],
+    )
+
+    assert decision.route == "retrieve_answer"
+    assert decision.needs_retrieval is True
+    assert "low-confidence" in decision.reason

@@ -3,12 +3,18 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
+from app.providers.router_model import RouterClassifier
+
 RouteName = Literal[
     "direct_answer",
     "retrieve_answer",
     "clarify_user",
     "tool_reserved",
 ]
+
+
+RULE_CONFIDENCE_THRESHOLD = 0.8
+CLASSIFIER_CONFIDENCE_THRESHOLD = 0.7
 
 
 @dataclass(slots=True)
@@ -21,8 +27,41 @@ class RouteDecision:
     clarifying_question: str | None = None
 
 
+@dataclass(slots=True)
 class RouterService:
+    classifier: RouterClassifier | None = None
+
     def decide_route(
+        self,
+        *,
+        message: str,
+        history: list[tuple[str, str]],
+    ) -> RouteDecision:
+        rule_decision = self._decide_by_rule(message=message, history=history)
+        if (
+            rule_decision.confidence >= RULE_CONFIDENCE_THRESHOLD
+            or self.classifier is None
+        ):
+            return rule_decision
+
+        classifier_decision = self.classifier.classify_route(
+            message=message,
+            history=history,
+        )
+        if classifier_decision.confidence < CLASSIFIER_CONFIDENCE_THRESHOLD:
+            return RouteDecision(
+                route="retrieve_answer",
+                reason=(
+                    "low-confidence classifier fallback degraded to retrieval: "
+                    f"{classifier_decision.reason}"
+                ),
+                confidence=classifier_decision.confidence,
+                needs_retrieval=True,
+            )
+
+        return classifier_decision
+
+    def _decide_by_rule(
         self,
         *,
         message: str,
