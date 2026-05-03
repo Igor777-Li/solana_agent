@@ -29,18 +29,34 @@ class RouterService:
         history: list[tuple[str, str]],
     ) -> RouteDecision:
         normalized = message.strip().lower()
-        has_live_state_request = any(
-            phrase in normalized
-            for phrase in (
-                "latest solana devnet status",
-                "latest devnet status",
-                "live devnet status",
-                "current devnet status",
-                "solana's current status",
-                "solana current status",
-                "validator current status",
-                "rpc current status",
+        has_live_intent = any(
+            token in normalized
+            for token in (
+                "latest",
+                "current",
+                "live",
+                "newest",
+                "check",
+                "read",
+                "fetch",
             )
+        )
+        has_dynamic_entity = any(
+            token in normalized
+            for token in (
+                "status",
+                "epoch",
+                "tps",
+                "devnet",
+                "mainnet",
+                "testnet",
+                "validator",
+                "rpc",
+            )
+        )
+        has_runtime_subject = any(
+            token in normalized
+            for token in ("solana", "devnet", "mainnet", "testnet", "validator", "rpc")
         )
         looks_like_doc_field_question = normalized.startswith(
             ("what is ", "what does ")
@@ -56,6 +72,7 @@ class RouterService:
                 "how does",
                 "explain",
                 "what is the current network architecture",
+                "introduced",
             )
         )
 
@@ -72,7 +89,9 @@ class RouterService:
             )
 
         if (
-            has_live_state_request
+            has_live_intent
+            and has_dynamic_entity
+            and has_runtime_subject
             and not looks_like_doc_field_question
             and not looks_like_conceptual_question
         ):

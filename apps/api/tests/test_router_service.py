@@ -73,6 +73,28 @@ def test_router_flags_current_status_query_for_tool_reserved() -> None:
     assert decision.route == "tool_reserved"
 
 
+def test_router_flags_latest_epoch_query_for_tool_reserved() -> None:
+    service = RouterService()
+
+    decision = service.decide_route(
+        message="What is the latest epoch on Solana?",
+        history=[],
+    )
+
+    assert decision.route == "tool_reserved"
+
+
+def test_router_flags_current_tps_query_for_tool_reserved() -> None:
+    service = RouterService()
+
+    decision = service.decide_route(
+        message="What is the current TPS on Solana?",
+        history=[],
+    )
+
+    assert decision.route == "tool_reserved"
+
+
 def test_router_does_not_treat_static_status_doc_question_as_tool_request() -> None:
     service = RouterService()
 
