@@ -29,17 +29,19 @@ class RouterService:
         history: list[tuple[str, str]],
     ) -> RouteDecision:
         normalized = message.strip().lower()
-        has_dynamic_modifier = any(
-            token in normalized for token in ("latest", "live", "current")
+        has_live_state_request = any(
+            phrase in normalized
+            for phrase in (
+                "latest solana devnet status",
+                "latest devnet status",
+                "live devnet status",
+                "current devnet status",
+                "solana's current status",
+                "solana current status",
+                "validator current status",
+                "rpc current status",
+            )
         )
-        has_network_subject = any(
-            token in normalized
-            for token in ("devnet", "mainnet", "testnet", "cluster", "network")
-        )
-        has_live_state_entity = any(
-            token in normalized for token in ("solana", "validator", "rpc")
-        )
-        has_status_subject = "status" in normalized
         looks_like_doc_field_question = normalized.startswith(
             ("what is ", "what does ")
         ) and any(
@@ -70,9 +72,7 @@ class RouterService:
             )
 
         if (
-            has_status_subject
-            and has_dynamic_modifier
-            and (has_network_subject or has_live_state_entity)
+            has_live_state_request
             and not looks_like_doc_field_question
             and not looks_like_conceptual_question
         ):
@@ -82,9 +82,10 @@ class RouterService:
                 confidence=0.9,
             )
 
-        if history and any(
-            phrase in normalized
-            for phrase in ("anchor version", "another example", "rewrite that")
+        if history and (
+            normalized.startswith("show the anchor version")
+            or "another example" in normalized
+            or "rewrite that" in normalized
         ):
             return RouteDecision(
                 route="direct_answer",

@@ -39,6 +39,18 @@ def test_router_flags_follow_up_for_direct_answer() -> None:
     assert decision.needs_retrieval is False
 
 
+def test_router_routes_anchor_version_doc_question_to_retrieval() -> None:
+    service = RouterService()
+
+    decision = service.decide_route(
+        message="What Anchor version introduced init_if_needed?",
+        history=[("user", "Write a web3.js PDA example."), ("assistant", "Sure.")],
+    )
+
+    assert decision.route == "retrieve_answer"
+    assert decision.needs_retrieval is True
+
+
 def test_router_flags_live_state_requests_for_tool_reserved() -> None:
     service = RouterService()
 
@@ -78,6 +90,18 @@ def test_router_does_not_treat_current_status_field_question_as_tool_request() -
 
     decision = service.decide_route(
         message="What is the current status field in SPL Token?",
+        history=[],
+    )
+
+    assert decision.route == "retrieve_answer"
+    assert decision.needs_retrieval is True
+
+
+def test_router_routes_static_solana_status_reference_question_to_retrieval() -> None:
+    service = RouterService()
+
+    decision = service.decide_route(
+        message="What is the Solana current status field used for in docs?",
         history=[],
     )
 
