@@ -1,0 +1,50 @@
+from app.services.router_service import RouteDecision, RouterService
+
+
+def test_router_flags_ambiguous_short_message_for_clarification() -> None:
+    service = RouterService()
+
+    decision = service.decide_route(
+        message="Why?",
+        history=[("user", "Tell me about PDA bump derivation.")],
+    )
+
+    assert isinstance(decision, RouteDecision)
+    assert decision.route == "clarify_user"
+    assert decision.needs_clarification is True
+    assert decision.clarifying_question is not None
+
+
+def test_router_flags_doc_question_for_retrieval() -> None:
+    service = RouterService()
+
+    decision = service.decide_route(
+        message="What account constraints does Anchor support?",
+        history=[],
+    )
+
+    assert decision.route == "retrieve_answer"
+    assert decision.needs_retrieval is True
+
+
+def test_router_flags_follow_up_for_direct_answer() -> None:
+    service = RouterService()
+
+    decision = service.decide_route(
+        message="Show the Anchor version.",
+        history=[("user", "Write a web3.js PDA example."), ("assistant", "Sure.")],
+    )
+
+    assert decision.route == "direct_answer"
+    assert decision.needs_retrieval is False
+
+
+def test_router_flags_live_state_requests_for_tool_reserved() -> None:
+    service = RouterService()
+
+    decision = service.decide_route(
+        message="Check the latest Solana devnet status.",
+        history=[],
+    )
+
+    assert decision.route == "tool_reserved"
