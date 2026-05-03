@@ -48,3 +48,27 @@ def test_router_flags_live_state_requests_for_tool_reserved() -> None:
     )
 
     assert decision.route == "tool_reserved"
+
+
+def test_router_does_not_treat_static_status_doc_question_as_tool_request() -> None:
+    service = RouterService()
+
+    decision = service.decide_route(
+        message="What does account status mean in SPL Token?",
+        history=[],
+    )
+
+    assert decision.route == "retrieve_answer"
+    assert decision.needs_retrieval is True
+
+
+def test_router_does_not_treat_doc_follow_up_as_direct_answer() -> None:
+    service = RouterService()
+
+    decision = service.decide_route(
+        message="Show the account constraints for init_if_needed.",
+        history=[("user", "Write a PDA example."), ("assistant", "Sure.")],
+    )
+
+    assert decision.route == "retrieve_answer"
+    assert decision.needs_retrieval is True

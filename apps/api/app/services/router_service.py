@@ -30,6 +30,13 @@ class RouterService:
         history: list[tuple[str, str]],
     ) -> RouteDecision:
         normalized = message.strip().lower()
+        has_dynamic_modifier = any(
+            token in normalized for token in ("latest", "live", "current")
+        )
+        has_dynamic_subject = any(
+            token in normalized
+            for token in ("devnet", "mainnet", "testnet", "cluster", "network", "status")
+        )
 
         if normalized in {"why?", "how?", "what?", "this?", "that?"}:
             return RouteDecision(
@@ -43,7 +50,7 @@ class RouterService:
                 ),
             )
 
-        if any(token in normalized for token in ("latest", "live", "status", "current")):
+        if has_dynamic_modifier and has_dynamic_subject:
             return RouteDecision(
                 route="tool_reserved",
                 reason="request points to dynamic external state",
@@ -52,7 +59,7 @@ class RouterService:
 
         if history and any(
             phrase in normalized
-            for phrase in ("anchor version", "another example", "rewrite that", "show the")
+            for phrase in ("anchor version", "another example", "rewrite that")
         ):
             return RouteDecision(
                 route="direct_answer",
