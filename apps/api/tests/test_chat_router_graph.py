@@ -1,3 +1,4 @@
+import pytest
 from langchain_core.language_models.fake_chat_models import FakeMessagesListChatModel
 from langchain_core.messages import AIMessage
 
@@ -39,11 +40,13 @@ class RecordingProvider:
         )
 
 
-class FakeRetrievalService(RetrievalService):
+class RecordingRetrievalService(RetrievalService):
     def __init__(self, chunks: list[DocumentChunk]) -> None:
         self._chunks = chunks
+        self.queries: list[tuple[str, int]] = []
 
     def retrieve(self, query: str, limit: int = 5) -> list[DocumentChunk]:
+        self.queries.append((query, limit))
         return self._chunks[:limit]
 
 
@@ -52,22 +55,23 @@ def _build_service(
     route_decision: RouteDecision,
     retrieval_chunks: list[DocumentChunk],
     provider: RecordingProvider | None = None,
-) -> tuple[ChatService, RecordingProvider]:
+) -> tuple[ChatService, RecordingProvider, RecordingRetrievalService]:
     chat_provider = provider or RecordingProvider()
+    retrieval_service = RecordingRetrievalService(retrieval_chunks)
     graph = build_chat_graph(
         provider=chat_provider,
-        retrieval_service=FakeRetrievalService(retrieval_chunks),
+        retrieval_service=retrieval_service,
         router_service=StubRouterService(route_decision),
         checkpointer=None,
         summarization_model=FakeMessagesListChatModel(
             responses=[AIMessage(content="summary")]
         ),
     )
-    return ChatService(graph=graph), chat_provider
+    return ChatService(graph=graph), chat_provider, retrieval_service
 
 
 def test_direct_route_skips_retrieval_and_passes_no_context() -> None:
-    service, provider = _build_service(
+    service, provider, retrieval_service = _build_service(
         route_decision=RouteDecision(
             route="direct_answer",
             reason="thread-local follow-up",
@@ -89,10 +93,11 @@ def test_direct_route_skips_retrieval_and_passes_no_context() -> None:
 
     assert reply.answer == "stubbed assistant reply"
     assert provider.contexts == [None]
+    assert retrieval_service.queries == []
 
 
 def test_retrieve_route_supplies_prompt_context_to_provider() -> None:
-    service, provider = _build_service(
+    service, provider, retrieval_service = _build_service(
         route_decision=RouteDecision(
             route="retrieve_answer",
             reason="needs docs grounding",
@@ -117,10 +122,11 @@ def test_retrieve_route_supplies_prompt_context_to_provider() -> None:
     assert provider.contexts
     assert provider.contexts[-1] is not None
     assert "Title: Accounts" in provider.contexts[-1]
+    assert retrieval_service.queries == [("What is a Solana account?", 5)]
 
 
 def test_clarify_route_returns_clarifying_question() -> None:
-    service, provider = _build_service(
+    service, provider, retrieval_service = _build_service(
         route_decision=RouteDecision(
             route="clarify_user",
             reason="under-specified",
@@ -135,3 +141,46 @@ def test_clarify_route_returns_clarifying_question() -> None:
 
     assert reply.answer == "Can you clarify which PDA behavior you mean?"
     assert provider.contexts == []
+    assert retrieval_service.queries == []
+    assert reply.model == "router:clarify"
+
+
+def test_tool_reserved_route_degrades_to_retrieval_explicitly() -> None:
+    service, provider, retrieval_service = _build_service(
+        route_decision=RouteDecision(
+            route="tool_reserved",
+            reason="dynamic network state needs tool access",
+            confidence=0.9,
+        ),
+        retrieval_chunks=[
+            DocumentChunk(
+                chunk_id="cluster-0",
+                doc_id="cluster",
+                title="Solana Clusters",
+                section="Reference > Clusters",
+                url="https://solana.com/docs/references/clusters",
+                content="Devnet and mainnet are Solana clusters.",
+            )
+        ],
+    )
+
+    reply = service.reply("What is the latest Solana epoch?", thread_id="tool-thread")
+
+    assert reply.answer == "stubbed assistant reply"
+    assert provider.contexts
+    assert provider.contexts[-1] is not None
+    assert retrieval_service.queries == [("What is the latest Solana epoch?", 5)]
+
+
+def test_unexpected_route_raises_clear_error() -> None:
+    service, _, _ = _build_service(
+        route_decision=RouteDecision(  # type: ignore[arg-type]
+            route="unexpected_route",
+            reason="bad test stub",
+            confidence=1.0,
+        ),
+        retrieval_chunks=[],
+    )
+
+    with pytest.raises(ValueError, match="Unexpected chat route: unexpected_route"):
+        service.reply("Hello?", thread_id="invalid-route-thread")

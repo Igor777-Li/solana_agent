@@ -127,11 +127,13 @@ class RouteQuestionNode:
 @dataclass(slots=True)
 class ClarifyQuestionNode:
     fallback_question: str = "Can you clarify what you want me to help with?"
+    clarify_model: str = "router:clarify"
 
     def __call__(self, state: ChatGraphState) -> dict[str, object]:
         question = state.get("clarifying_question") or self.fallback_question
         return {
             "messages": [AIMessage(content=question)],
+            "model": self.clarify_model,
             "sources": [],
         }
 

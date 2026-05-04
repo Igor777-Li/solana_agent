@@ -10,28 +10,32 @@ from app.graph.nodes import (
     ClarifyQuestionNode,
     GenerateAnswerNode,
     HistoryChatProvider,
+    QuestionRouter,
     RetrieveContextNode,
     RouteQuestionNode,
 )
 from app.graph.state import ChatGraphState
 from app.services.retrieval_service import RetrievalService
-from app.services.router_service import RouterService
 
 
 def _route_after_summary(state: ChatGraphState) -> str:
     route = state.get("route")
-    if route == "direct_answer":
-        return "generate_answer"
-    if route == "clarify_user":
-        return "clarify_question"
-    return "retrieve_context"
+    route_map = {
+        "direct_answer": "generate_answer",
+        "retrieve_answer": "retrieve_context",
+        "clarify_user": "clarify_question",
+        "tool_reserved": "retrieve_context",
+    }
+    if route not in route_map:
+        raise ValueError(f"Unexpected chat route: {route}")
+    return route_map[route]
 
 
 def build_chat_graph(
     *,
     provider: HistoryChatProvider,
     retrieval_service: RetrievalService,
-    router_service: RouterService,
+    router_service: QuestionRouter,
     checkpointer: Any | None,
     summarization_model: Any,
     summary_max_tokens: int = 1024,
