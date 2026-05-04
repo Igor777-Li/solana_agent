@@ -83,7 +83,8 @@ def test_tavily_provider_passes_include_domains_and_explicit_max_results() -> No
     }
 
 
-def test_tavily_provider_preserves_explicit_zero_max_results_and_empty_domains() -> None:
+def test_tavily_provider_preserves_explicit_zero_max_results_and_empty_domains(
+) -> None:
     captured_payload: dict[str, object] = {}
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -187,6 +188,19 @@ def test_tavily_provider_raises_on_non_dict_json_body() -> None:
                 lambda request: httpx.Response(200, json=["unexpected", "shape"])
             )
         ),
+    )
+
+    with pytest.raises(SearchProviderError, match="tavily request failed"):
+        provider.search("solana runtime")
+
+
+def test_tavily_provider_wraps_httpx_transport_failures() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("network down", request=request)
+
+    provider = TavilySearchProvider(
+        config=TavilyConfig(api_key="test-key", max_results=4),
+        client=httpx.Client(transport=httpx.MockTransport(handler)),
     )
 
     with pytest.raises(SearchProviderError, match="tavily request failed"):

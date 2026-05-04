@@ -8,12 +8,14 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from app.graph.chat_graph import build_chat_graph
 from app.providers.ollama import OllamaChatProvider
 from app.providers.summary_model import build_summarization_model
+from app.providers.tavily import TavilyConfig, TavilySearchProvider
 from app.retrieval.store import create_tables, open_connection
 from app.routes.chat import router as chat_router
 from app.routes.debug import router as debug_router
 from app.services.chat_service import ChatService
 from app.services.retrieval_service import RetrievalService
 from app.services.router_service import RouterService
+from app.services.search_tool_service import SearchToolService
 from app.settings import Settings
 
 app = FastAPI(title="Solana Agent API")
@@ -37,6 +39,13 @@ checkpointer.setup()
 retrieval_service = RetrievalService(conn=retrieval_conn)
 router_service = RouterService()
 provider = OllamaChatProvider(config=settings.ollama_config())
+tavily_provider = TavilySearchProvider(
+    config=TavilyConfig(
+        api_key=settings.tavily_api_key,
+        max_results=settings.tavily_max_results,
+    )
+)
+search_tool_service = SearchToolService(provider=tavily_provider)
 summarization_model = build_summarization_model(settings)
 chat_service = ChatService(
     provider=provider,

@@ -1,8 +1,8 @@
 import pytest
 from pydantic import ValidationError
 
-from app.settings import Settings
 from app.schemas.tools import ToolSearchResult
+from app.settings import Settings
 
 
 def test_settings_reads_tavily_values_from_env(monkeypatch) -> None:

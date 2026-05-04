@@ -1,3 +1,5 @@
+from app.main import search_tool_service, tavily_provider
+from app.providers.tavily import TavilySearchProvider
 from app.schemas.tools import ToolSearchResult
 from app.services.search_tool_service import SearchToolService
 
@@ -62,3 +64,9 @@ def test_search_code_examples_uses_curated_example_domains() -> None:
         "github.com",
     ]
     assert results[0].source_type == "code_example"
+
+
+def test_main_wires_search_tool_service_with_tavily_provider() -> None:
+    assert isinstance(tavily_provider, TavilySearchProvider)
+    assert isinstance(search_tool_service, SearchToolService)
+    assert search_tool_service.provider is tavily_provider
