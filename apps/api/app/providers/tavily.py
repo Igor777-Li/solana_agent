@@ -58,15 +58,20 @@ class TavilySearchProvider:
         for item in results:
             if not isinstance(item, dict):
                 continue
-            title = str(item.get("title", "")).strip()
-            url = str(item.get("url", "")).strip()
+            raw_title = item.get("title")
+            raw_url = item.get("url")
+            raw_content = item.get("content")
+
+            title = raw_title.strip() if isinstance(raw_title, str) else ""
+            url = raw_url.strip() if isinstance(raw_url, str) else ""
             if not title or not url:
                 continue
+            snippet = raw_content.strip() if isinstance(raw_content, str) else ""
             normalized_results.append(
                 ToolSearchResult(
                     title=title,
                     url=url,
-                    snippet=str(item.get("content", "")).strip(),
+                    snippet=snippet,
                     source_type="web_search",
                 )
             )

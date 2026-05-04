@@ -124,6 +124,47 @@ def test_tavily_provider_returns_empty_list_when_results_are_empty() -> None:
     assert provider.search("solana runtime") == []
 
 
+def test_tavily_provider_drops_null_title_or_url_and_normalizes_null_content() -> None:
+    provider = TavilySearchProvider(
+        config=TavilyConfig(api_key="test-key", max_results=4),
+        client=httpx.Client(
+            transport=httpx.MockTransport(
+                lambda request: httpx.Response(
+                    200,
+                    json={
+                        "results": [
+                            {
+                                "title": None,
+                                "url": "https://ignored.example.com/null-title",
+                                "content": "should be dropped",
+                            },
+                            {
+                                "title": "Null URL",
+                                "url": None,
+                                "content": "should be dropped",
+                            },
+                            {
+                                "title": "Null Content",
+                                "url": "https://solana.com/docs/null-content",
+                                "content": None,
+                            },
+                        ]
+                    },
+                )
+            )
+        ),
+    )
+
+    assert provider.search("solana runtime") == [
+        ToolSearchResult(
+            title="Null Content",
+            url="https://solana.com/docs/null-content",
+            snippet="",
+            source_type="web_search",
+        )
+    ]
+
+
 def test_tavily_provider_raises_on_malformed_non_list_results() -> None:
     provider = TavilySearchProvider(
         config=TavilyConfig(api_key="test-key", max_results=4),
