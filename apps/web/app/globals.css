@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+:root {
+  --background: #060709;
+  --foreground: #e7ece8;
+  --panel: #0f1316;
+  --panel-elevated: #141a1e;
+  --line: rgba(214, 237, 222, 0.1);
+  --signal: #9ff3c5;
+  --muted: #93a19a;
+  --glow: rgba(159, 243, 197, 0.16);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #060709;
+    --foreground: #e7ece8;
+  }
+}
+
+html {
+  background:
+    radial-gradient(circle at top, rgba(71, 101, 86, 0.22), transparent 32%),
+    linear-gradient(180deg, #080a0c 0%, #050607 100%);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), sans-serif;
+}
+
+body::before {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.5), transparent 85%);
+  content: "";
+}
+
+::selection {
+  background: rgba(159, 243, 197, 0.24);
+  color: #f3fff7;
+}
+
+.scrollbar-hidden {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-hidden::-webkit-scrollbar {
+  display: none;
+}

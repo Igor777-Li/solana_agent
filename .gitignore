@@ -1,0 +1,16 @@
+.DS_Store
+.env
+.env.*
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+*.db
+*.db-shm
+*.db-wal
+.next/
+node_modules/
+dist/
+build/
+coverage/

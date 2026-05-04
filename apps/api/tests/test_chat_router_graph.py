@@ -37,6 +37,7 @@ class RecordingProvider:
             answer="stubbed assistant reply",
             model="gemma3:4b",
             sources=[],
+            route="direct_answer",
         )
 
 
@@ -143,6 +144,7 @@ def test_clarify_route_returns_clarifying_question() -> None:
     assert provider.contexts == []
     assert retrieval_service.queries == []
     assert reply.model == "router:clarify"
+    assert reply.route == "clarify_user"
 
 
 def test_tool_reserved_route_degrades_to_retrieval_explicitly() -> None:
@@ -170,6 +172,7 @@ def test_tool_reserved_route_degrades_to_retrieval_explicitly() -> None:
     assert provider.contexts
     assert provider.contexts[-1] is not None
     assert retrieval_service.queries == [("What is the latest Solana epoch?", 5)]
+    assert reply.route == "tool_reserved"
 
 
 def test_unexpected_route_raises_clear_error() -> None:

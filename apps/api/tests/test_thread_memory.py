@@ -23,6 +23,7 @@ class RecordingProvider:
             answer="stubbed assistant reply",
             model="gemma3:4b",
             sources=[],
+            route="direct_answer",
         )
 
 
