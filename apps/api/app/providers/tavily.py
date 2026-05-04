@@ -35,15 +35,19 @@ class TavilySearchProvider:
         payload: dict[str, object] = {
             "api_key": self._config.api_key,
             "query": query,
-            "max_results": max_results or self._config.max_results,
+            "max_results": (
+                max_results if max_results is not None else self._config.max_results
+            ),
         }
-        if domains:
+        if domains is not None:
             payload["include_domains"] = domains
 
         try:
             response = self._client.post(self._config.base_url, json=payload)
             response.raise_for_status()
             body = response.json()
+            if not isinstance(body, dict):
+                raise SearchProviderError("tavily request failed")
             results = body.get("results")
             if not isinstance(results, list):
                 raise SearchProviderError("tavily request failed")

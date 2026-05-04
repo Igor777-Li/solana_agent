@@ -83,6 +83,34 @@ def test_tavily_provider_passes_include_domains_and_explicit_max_results() -> No
     }
 
 
+def test_tavily_provider_preserves_explicit_zero_max_results_and_empty_domains() -> None:
+    captured_payload: dict[str, object] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal captured_payload
+        captured_payload = json.loads(request.content)
+        return httpx.Response(200, json={"results": []})
+
+    provider = TavilySearchProvider(
+        config=TavilyConfig(api_key="test-key", max_results=5),
+        client=httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+
+    results = provider.search(
+        "solana epoch",
+        domains=[],
+        max_results=0,
+    )
+
+    assert results == []
+    assert captured_payload == {
+        "api_key": "test-key",
+        "query": "solana epoch",
+        "max_results": 0,
+        "include_domains": [],
+    }
+
+
 def test_tavily_provider_returns_empty_list_when_results_are_empty() -> None:
     provider = TavilySearchProvider(
         config=TavilyConfig(api_key="test-key", max_results=4),
@@ -102,6 +130,20 @@ def test_tavily_provider_raises_on_malformed_non_list_results() -> None:
         client=httpx.Client(
             transport=httpx.MockTransport(
                 lambda request: httpx.Response(200, json={"results": {}})
+            )
+        ),
+    )
+
+    with pytest.raises(SearchProviderError, match="tavily request failed"):
+        provider.search("solana runtime")
+
+
+def test_tavily_provider_raises_on_non_dict_json_body() -> None:
+    provider = TavilySearchProvider(
+        config=TavilyConfig(api_key="test-key", max_results=4),
+        client=httpx.Client(
+            transport=httpx.MockTransport(
+                lambda request: httpx.Response(200, json=["unexpected", "shape"])
             )
         ),
     )
