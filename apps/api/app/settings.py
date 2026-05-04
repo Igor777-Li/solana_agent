@@ -13,7 +13,9 @@ class Settings:
     ollama_base_url: str = field(
         default_factory=lambda: os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434")
     )
-    ollama_model: str = field(default_factory=lambda: os.getenv("OLLAMA_MODEL", "gemma3:4b"))
+    ollama_model: str = field(
+        default_factory=lambda: os.getenv("OLLAMA_MODEL", "gemma3:4b")
+    )
     ollama_timeout_seconds: float = field(
         default_factory=lambda: float(os.getenv("OLLAMA_TIMEOUT_SECONDS", "60"))
     )
